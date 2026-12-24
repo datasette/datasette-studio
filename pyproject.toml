@@ -4,11 +4,8 @@ version = "0.1a4"
 description = "Datasette pre-configured with useful plugins"
 readme = "README.md"
 authors = [{name = "Simon Willison"}]
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
 requires-python = ">=3.11"
-classifiers = [
-    "License :: OSI Approved :: Apache Software License"
-]
 dependencies = [
     "datasette>=1.0a49",
     "datasette-configure-fts",
@@ -31,3 +28,7 @@ CI = "https://github.com/datasette/datasette-studio/actions"
 
 [project.entry-points.console_scripts]
 datasette-studio = "datasette.cli:cli"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
