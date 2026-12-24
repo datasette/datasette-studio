@@ -5,27 +5,24 @@ description = "Datasette pre-configured with useful plugins"
 readme = "README.md"
 authors = [{name = "Simon Willison"}]
 license = {text = "Apache-2.0"}
-requires-python = ">=3.8"
+requires-python = ">=3.11"
 classifiers = [
     "License :: OSI Approved :: Apache Software License"
 ]
 dependencies = [
-    "datasette>=1.0a13",
-    "datasette-edit-schema",
-    "datasette-write-ui",
-    "datasette-configure-fts",
-    "datasette-write",
-    "datasette-upload-csvs",
-    "datasette-enrichments",
-    "datasette-enrichments-quickjs",
-    "datasette-enrichments-re2",
+    "datasette>=1.0a49",
+    "datasette-agent>=0.7a1",
+    "datasette-apps>=0.4a0",
+    "datasette-charts>=0.5a0",
+    "datasette-configure-fts>=1.2a0",
+    "datasette-enrichments>=0.7a0",
     "datasette-enrichments-jinja",
-    "datasette-copyable",
-    "datasette-export-database",
-    "datasette-enrichments-gpt",
-    "datasette-import",
-    "datasette-extract",
-    "datasette-secrets",
+    "datasette-enrichments-quickjs>=0.1a2",
+    "datasette-enrichments-re2>=0.2a0",
+    "datasette-export-database>=0.3a3",
+    "datasette-extract>=0.3a0",
+    "datasette-files>=0.1a3",
+    "datasette-secrets>=0.3a1",
 ]
 
 [project.urls]
@@ -36,3 +33,7 @@ CI = "https://github.com/datasette/datasette-studio/actions"
 
 [project.entry-points.console_scripts]
 datasette-studio = "datasette.cli:cli"
+
+[tool.uv]
+# datasette-enrichments-re2 has a dependency for Pyodide that uv cannot resolve
+environments = ["sys_platform != 'emscripten'"]

@@ -13,7 +13,7 @@ Datasette pre-configured with useful plugins.
 
 ## Installation
 
-This tool makes Datasette (currently the 1.0 alpha series) available as `datasette-studio` with a set of useful plugins pre-installed.
+This tool makes Datasette (currently the 1.0 alpha series) available as `datasette-studio` with a set of useful plugins pre-installed. It needs Python 3.11 or later.
 
 It is _strongly_ recommended to install this using [pipx](https://pipx.pypa.io/), since doing so will ensure that this version of Datasette has its own isolated environment.
 
