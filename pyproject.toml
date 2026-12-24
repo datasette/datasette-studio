@@ -1,7 +1,7 @@
 [project]
 name = "datasette-studio"
 version = "0.1a4"
-description = "Datasette pre-configured with useful plugins"
+description = "Datasette with useful plugins, for working with your own SQLite files"
 readme = "README.md"
 authors = [{name = "Simon Willison"}]
 license = {text = "Apache-2.0"}
@@ -10,6 +10,8 @@ classifiers = [
     "License :: OSI Approved :: Apache Software License"
 ]
 dependencies = [
+    "click",
+    "click-default-group",
     "datasette>=1.0a49",
     "datasette-agent>=0.7a1",
     "datasette-apps>=0.4a0",
@@ -23,6 +25,13 @@ dependencies = [
     "datasette-extract>=0.3a0",
     "datasette-files>=0.1a3",
     "datasette-secrets>=0.3a1",
+    "hupper",
+]
+
+[dependency-groups]
+dev = [
+    "httpx",
+    "pytest",
 ]
 
 [project.urls]
@@ -32,7 +41,18 @@ Issues = "https://github.com/datasette/datasette-studio/issues"
 CI = "https://github.com/datasette/datasette-studio/actions"
 
 [project.entry-points.console_scripts]
-datasette-studio = "datasette.cli:cli"
+datasette-studio = "datasette_studio.cli:main"
+
+[project.entry-points.datasette]
+studio = "datasette_studio"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["datasette_studio"]
+
 
 [tool.uv]
 # datasette-enrichments-re2 has a dependency for Pyodide that uv cannot resolve

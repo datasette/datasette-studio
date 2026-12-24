@@ -5,7 +5,7 @@
 [![Tests](https://github.com/datasette/datasette-studio/actions/workflows/test.yml/badge.svg)](https://github.com/datasette/datasette-studio/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://github.com/datasette/datasette-studio/blob/master/LICENSE)
 
-Datasette pre-configured with useful plugins.
+Datasette with useful plugins and defaults, for working with SQLite files on your own computer.
 
 **Experimental alpha release**. This is an early experiment at the moment.
 
@@ -13,26 +13,46 @@ Datasette pre-configured with useful plugins.
 
 ## Installation
 
-This tool makes Datasette (currently the 1.0 alpha series) available as `datasette-studio` with a set of useful plugins pre-installed. It needs Python 3.11 or later.
+This makes Datasette (currently the 1.0 alpha series) available as `datasette-studio` with a set of useful plugins pre-installed. It needs Python 3.11 or later.
 
-It is _strongly_ recommended to install this using [pipx](https://pipx.pypa.io/), since doing so will ensure that this version of Datasette has its own isolated environment.
+Install it using [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io/), so that it has its own isolated environment:
 
 ```bash
-pipx install datasette-studio
+uv tool install datasette-studio
 ```
 
 ## Usage
 
-For help, run:
+```bash
+datasette-studio my-database.db
+```
+This opens the database in your web browser, signed in as the `root` user who can do everything. Use `--no-open` to print the URL without opening it.
+
+You can run this several times at once with different files. Each one uses the next available port, starting at 8001.
+
+It accepts the same options as [the datasette command](https://docs.datasette.io/en/latest/cli-reference.html). For help, run:
 ```bash
 datasette-studio --help
+datasette-studio serve --help
 ```
-To list available plugins run:
+To list plugins, or install more:
 ```bash
 datasette-studio plugins
-```
-To install additional plugins use:
-```bash
 datasette-studio install datasette-graphql
 ```
-The `datasette-studio` command is an alias for regular `datasette`, so [consult the Datasette documentation](https://docs.datasette.io/en/latest/) for more information on how to use it.
+
+## Where things are saved
+
+Everything is kept in `~/.datasette/`:
+
+- `internal.db` has saved queries, apps, agent conversations and API keys, for every database you open
+- `secret` signs cookies and encrypts those API keys. If you delete it you will need to enter the keys again
+- `files/` has files uploaded using [datasette-files](https://github.com/datasette/datasette-files), unless you configure other sources
+
+Set the `DATASETTE_STUDIO_HOME` environment variable to use a different folder. You can also use `--internal` and `--secret`, or their `DATASETTE_INTERNAL` and `DATASETTE_SECRET` environment variables.
+
+## Development
+
+```bash
+uv run pytest
+```

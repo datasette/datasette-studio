@@ -21,8 +21,8 @@ jobs:
         cache-dependency-path: pyproject.toml
     - name: Install
       run: |
-        pip install '.'
-    - name: Test --help
+        pip install '.' --group dev
+    - name: Run tests
       run: |
-        datasette-studio --help
+        python -m pytest
 
