@@ -10,22 +10,17 @@ classifiers = [
     "License :: OSI Approved :: Apache Software License"
 ]
 dependencies = [
-    "datasette>=1.0a13",
-    "datasette-edit-schema",
-    "datasette-write-ui",
+    "datasette>=1.0a49",
     "datasette-configure-fts",
-    "datasette-write",
-    "datasette-upload-csvs",
-    "datasette-enrichments",
+    "datasette-enrichments>=0.7a0",
     "datasette-enrichments-quickjs",
     "datasette-enrichments-re2",
-    "datasette-enrichments-jinja",
-    "datasette-copyable",
     "datasette-export-database",
-    "datasette-enrichments-gpt",
-    "datasette-import",
-    "datasette-extract",
-    "datasette-secrets",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
 ]
 
 [project.urls]
