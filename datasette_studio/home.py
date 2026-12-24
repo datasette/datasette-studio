@@ -60,6 +60,13 @@ class StudioHome:
         path.touch(mode=0o600, exist_ok=True)
         return str(path)
 
+    def default_database(self) -> str:
+        """Opened if no other databases are specified. Never removed."""
+        self._create()
+        path = self.path / "studio.db"
+        path.touch(mode=0o600, exist_ok=True)
+        return str(path)
+
     def files_directory(self) -> Path:
         self._create()
         path = self.path / "files"

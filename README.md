@@ -28,6 +28,8 @@ datasette-studio my-database.db
 ```
 This opens the database in your web browser, signed in as the `root` user who can do everything. Use `--no-open` to print the URL without opening it.
 
+Run `datasette-studio` without any files to open `~/.datasette/studio.db`, a permanent database for anything you like. You can drop CSV files onto its page to create tables.
+
 If `my-database.db` does not exist it will be created. It is removed again when you quit, unless it has a table or anything else in its schema.
 
 You can run this several times at once with different files. Each one uses the next available port, starting at 8001.
@@ -47,10 +49,13 @@ datasette-studio install datasette-graphql
 
 Everything is kept in `~/.datasette/`:
 
+- `studio.db` is the database that is opened if you do not specify any files
 - `internal.db` has saved queries, apps, agent conversations and API keys, for every database you open
 - `secret` signs cookies and encrypts those API keys. If you delete it you will need to enter the keys again
 - `new-databases/` keeps track of databases that will be removed if nothing is added to them
 - `files/` has files uploaded using [datasette-files](https://github.com/datasette/datasette-files), unless you configure other sources
+
+**Deleting this folder deletes any tables you have created in `studio.db`**, as well as your settings.
 
 Set the `DATASETTE_STUDIO_HOME` environment variable to use a different folder. You can also use `--internal` and `--secret`, or their `DATASETTE_INTERNAL` and `DATASETTE_SECRET` environment variables.
 

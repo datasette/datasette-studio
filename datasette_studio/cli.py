@@ -60,6 +60,7 @@ def _studio_serve():
     ]
     command.help = (
         "Explore and edit SQLite database files in your web browser\n\n"
+        "Opens ~/.datasette/studio.db if you do not specify any files.\n\n"
         "Signs you in as root, opens a browser and picks an unused port. Saved "
         "queries, conversations and uploaded files are kept in ~/.datasette/"
     )
@@ -75,6 +76,8 @@ def _studio_serve():
 
             hupper.start_reloader("datasette_studio.cli.main")
         home = datasette_studio.active_home
+        if not (options["files"] or options["immutable"] or options["memory"]):
+            options["files"] = (home.default_database(),)
         new_databases = home.new_databases()
         if not options["get"]:
             try:

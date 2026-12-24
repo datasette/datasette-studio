@@ -202,6 +202,38 @@ def test_new_database(start, tmp_path, change):
     assert path.exists() == (change == "create")
 
 
+def test_default_database(start, tmp_path):
+    path = tmp_path / "home" / "studio.db"
+    for i in range(2):
+        login, base = start()
+        with httpx.Client(follow_redirects=True) as client:
+            # Signing in goes straight to the database
+            assert client.get(login).url == f"{base}/studio"
+            assert client.get(f"{base}/").url == f"{base}/"
+            if i == 1:
+                client.post(
+                    f"{base}/studio/-/create", json={"table": "t", "row": {"id": 1}}
+                ).raise_for_status()
+        stop(start.processes[i])
+        # Kept even if it is empty
+        assert path.exists()
+    if os.name == "posix":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    login, base = start()
+    response = httpx.get(f"{base}/studio/t.json")
+    assert [row["id"] for row in response.json()["rows"]] == [1]
+
+
+def test_default_database_is_only_used_without_files(run, start, db_path, tmp_path):
+    for args in ((db_path,), ("-i", db_path), ("--memory",), (str(tmp_path),)):
+        result = run(*args, "--get", "/-/databases.json", "--actor", '{"id": "root"}')
+        assert result.returncode == 0, result.stderr
+    assert not (tmp_path / "home" / "studio.db").exists()
+    login, base = start(db_path)
+    with httpx.Client(follow_redirects=True) as client:
+        assert client.get(login).url == f"{base}/"
+
+
 def test_existing_empty_database_is_kept(start, tmp_path):
     path = tmp_path / "empty.db"
     path.touch()
