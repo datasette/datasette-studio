@@ -2,6 +2,7 @@ import html
 import json
 import os
 import re
+import signal
 import sqlite3
 import stat
 import subprocess
@@ -10,6 +11,8 @@ import time
 
 import httpx
 import pytest
+
+from datasette_studio.new_files import NewDatabases
 
 COMMAND = [
     sys.executable,
@@ -169,6 +172,121 @@ def test_two_instances(start, db_path):
             sources = client.get(f"{base}/-/files/sources.json").json()["sources"]
             assert [source["slug"] for source in sources] == ["files"]
         assert client.get(f"{base_2}/-/actor.json").json()["actor"] == {"id": "root"}
+
+
+def stop(process, signal_name="SIGINT"):
+    process.send_signal(getattr(signal, signal_name))
+    process.wait(timeout=20)
+
+
+@pytest.mark.parametrize("change", (None, "create", "create and drop"))
+def test_new_database(start, tmp_path, change):
+    path = tmp_path / "new.db"
+    login, base = start(str(path))
+    with httpx.Client(follow_redirects=True) as client:
+        client.get(login)
+        for page in ("/", "/new", "/-/agent", "/-/apps", "/-/enrich/new/-/jobs"):
+            assert client.get(f"{base}{page}").status_code == 200, page
+        # Fails if a plugin starts adding its own tables to every database
+        assert client.get(f"{base}/new.json").json()["tables"] == []
+        if change:
+            response = client.post(
+                f"{base}/new/-/create", json={"table": "t", "row": {"id": 1}}
+            )
+            assert response.status_code == 201, response.text
+        if change == "create and drop":
+            response = client.post(f"{base}/new/t/-/drop", json={"confirm": True})
+            assert response.status_code == 200, response.text
+            assert path.stat().st_size
+    stop(start.processes[0])
+    assert path.exists() == (change == "create")
+
+
+def test_existing_empty_database_is_kept(start, tmp_path):
+    path = tmp_path / "empty.db"
+    path.touch()
+    start(str(path))
+    stop(start.processes[0])
+    assert path.exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Uses POSIX signals")
+@pytest.mark.parametrize("signal_name", ("SIGTERM", "SIGHUP"))
+def test_unused_database_is_removed_after_signal(start, tmp_path, signal_name):
+    path = tmp_path / "new.db"
+    start(str(path))
+    stop(start.processes[0], signal_name)
+    assert not path.exists()
+
+
+@pytest.mark.parametrize("change", (False, True))
+def test_last_window_removes_unused_database(start, tmp_path, change):
+    path = tmp_path / "new.db"
+    start(str(path))
+    login, base = start(str(path))
+    stop(start.processes[0])
+    # The window that created it has gone, but the other one is using it
+    assert path.exists()
+    if change:
+        with httpx.Client(follow_redirects=True) as client:
+            client.get(login)
+            response = client.post(
+                f"{base}/new/-/create", json={"table": "t", "row": {"id": 1}}
+            )
+            assert response.status_code == 201, response.text
+    stop(start.processes[1])
+    assert path.exists() == change
+    assert not list((tmp_path / "home" / "new-databases").glob("*.lock"))
+
+
+def test_unused_database_is_removed_after_crash(start, tmp_path):
+    path = tmp_path / "new.db"
+    start(str(path))
+    start.processes[0].kill()
+    start.processes[0].wait()
+    assert path.exists()
+    start(str(path))
+    stop(start.processes[1])
+    assert not path.exists()
+
+
+def test_replaced_file_is_kept_after_crash(tmp_path):
+    path = tmp_path / "new.db"
+    crashed = NewDatabases(tmp_path / "locks")
+    assert crashed.open([path])
+    replacement = tmp_path / "replacement.db"
+    replacement.touch()
+    replacement.replace(path)
+    databases = NewDatabases(tmp_path / "locks")
+    assert not databases.open([path])
+    databases.close()
+    assert path.exists()
+
+
+def test_database_in_use_by_other_program_is_kept(tmp_path):
+    path = tmp_path / "new.db"
+    databases = NewDatabases(tmp_path / "locks")
+    databases.open([path])
+    conn = sqlite3.connect(path, isolation_level=None)
+    conn.execute("vacuum")
+    conn.execute("begin immediate")
+    conn.execute("create table t (id integer)")
+    databases.close()
+    conn.execute("commit")
+    conn.close()
+    assert path.exists()
+
+
+def test_missing_files_that_are_not_created(run, tmp_path):
+    for args in (
+        ("instal", str(tmp_path / "ok.db")),
+        (str(tmp_path / "ok.db"), str(tmp_path / "no-folder" / "x.db")),
+        (str(tmp_path / "ok.db"), "--get", "/"),
+    ):
+        result = run(*args)
+        assert result.returncode == 1
+        assert "does not exist" in result.stderr
+    assert not (tmp_path / "ok.db").exists()
 
 
 def test_configured_file_sources_are_kept(run, db_path, tmp_path):

@@ -14,10 +14,12 @@ import click
 from click.core import ParameterSource
 from click_default_group import DefaultGroup
 from datasette.cli import cli as datasette_cli
+from datasette.utils.sqlite import sqlite3
 
 import datasette_studio
 
 from .home import StudioHome
+from .new_files import exit_cleanly_on_signals
 
 DEFAULT_PORT = 8001
 PORTS_TO_TRY = 100
@@ -73,6 +75,18 @@ def _studio_serve():
 
             hupper.start_reloader("datasette_studio.cli.main")
         home = datasette_studio.active_home
+        new_databases = home.new_databases()
+        if not options["get"]:
+            try:
+                may_remove = new_databases.open(
+                    options["files"], create=not options["create"]
+                )
+            except (OSError, sqlite3.Error) as ex:
+                raise click.ClickException(
+                    f"Could not use {new_databases.directory}: {ex}"
+                ) from ex
+            if may_remove:
+                exit_cleanly_on_signals()
         if not_specified("internal"):
             options["internal"] = home.internal_database()
         if not_specified("secret"):
@@ -85,7 +99,10 @@ def _studio_serve():
             options["open_browser"] = False
         if not_specified("port") and not options["uds"] and not options["get"]:
             options["port"] = _find_port()
-        return original.callback(**options)
+        try:
+            return original.callback(**options)
+        finally:
+            new_databases.close()
 
     command.callback = serve
     return command

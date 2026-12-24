@@ -9,6 +9,8 @@ from pathlib import Path
 
 import click
 
+from .new_files import NewDatabases
+
 FILES_SOURCE = "files"
 
 
@@ -63,3 +65,6 @@ class StudioHome:
         path = self.path / "files"
         path.mkdir(mode=0o700, exist_ok=True)
         return path
+
+    def new_databases(self) -> NewDatabases:
+        return NewDatabases(self.path / "new-databases")

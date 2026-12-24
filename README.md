@@ -28,6 +28,8 @@ datasette-studio my-database.db
 ```
 This opens the database in your web browser, signed in as the `root` user who can do everything. Use `--no-open` to print the URL without opening it.
 
+If `my-database.db` does not exist it will be created. It is removed again when you quit, unless it has a table or anything else in its schema.
+
 You can run this several times at once with different files. Each one uses the next available port, starting at 8001.
 
 It accepts the same options as [the datasette command](https://docs.datasette.io/en/latest/cli-reference.html). For help, run:
@@ -47,6 +49,7 @@ Everything is kept in `~/.datasette/`:
 
 - `internal.db` has saved queries, apps, agent conversations and API keys, for every database you open
 - `secret` signs cookies and encrypts those API keys. If you delete it you will need to enter the keys again
+- `new-databases/` keeps track of databases that will be removed if nothing is added to them
 - `files/` has files uploaded using [datasette-files](https://github.com/datasette/datasette-files), unless you configure other sources
 
 Set the `DATASETTE_STUDIO_HOME` environment variable to use a different folder. You can also use `--internal` and `--secret`, or their `DATASETTE_INTERNAL` and `DATASETTE_SECRET` environment variables.
